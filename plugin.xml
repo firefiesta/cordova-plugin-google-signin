@@ -1,0 +1,76 @@
+<?xml version='1.0' encoding='utf-8'?>
+<plugin id="cordova-plugin-google-signin"
+        version="3.0.0"
+        xmlns="http://apache.org/cordova/ns/plugins/1.0"
+        xmlns:android="http://schemas.android.com/apk/res/android">
+    <name>GoogleSignInPlugin</name>
+    <description>
+        Google Sign-In plugin for Cordova Android and iOS.
+        Maintained by FireFiesta and optimized for Cordova Android 15+,
+        Android SDK 35/36, AGP 8+ and modern Firebase projects.
+    </description>
+    <license>Apache-2.0</license>
+    <js-module name="GoogleSignInPlugin" src="www/GoogleSignInPlugin.js">
+        <clobbers target="cordova.plugins.GoogleSignInPlugin" />
+    </js-module>
+    <platform name="android">
+        <hook src="src/android/configureProjectLevelDependency.js" type="after_prepare" />
+        <hook src="src/android/createGoogleSigninResources.js" type="after_prepare" />
+        <config-file parent="/*" target="res/xml/config.xml">
+            <feature name="GoogleSignInPlugin">
+                <param name="android-package" value="com.devapps.GoogleSignInPlugin" />
+            </feature>
+        </config-file>
+        <preference name="CLIENT_ID" />
+        <preference name="GOOGLE_SERVICES_VERSION" default="4.4.4" />
+        <preference name="PLAY_SERVICES_AUTH_VERSION" default="21.4.0" />
+        <preference name="FIREBASE_BOM_VERSION" default="34.0.0" />
+        <config-file parent="/*" target="AndroidManifest.xml" />
+        <source-file src="src/android/GoogleSignInPlugin.java"
+                     target-dir="src/com/devapps" />
+        <source-file src="src/android/Constants.java"
+                     target-dir="src/com/devapps" />
+        <framework src="src/android/GoogleSignIn.gradle"
+                   custom="true"
+                   type="gradleReference" />
+        <framework src="com.google.android.gms:play-services-auth:21.4.0" />
+        <framework src="com.google.firebase:firebase-bom:34.0.0" />
+        <framework src="com.google.firebase:firebase-auth" />
+    </platform>
+
+    <platform name="ios">
+        <config-file parent="/*" target="config.xml">
+            <feature name="GoogleSignInPlugin">
+                <param name="ios-package"
+                       value="GoogleSignInPlugin" />
+            </feature>
+        </config-file>
+        <source-file src="src/ios/GoogleSignInPlugin.m" />
+        <preference name="REVERSED_CLIENT_ID" />
+        <config-file target="*-Info.plist"
+                     parent="CFBundleURLTypes">
+            <array>
+                <dict>
+                    <key>CFBundleTypeRole</key>
+                    <string>Editor</string>
+                    <key>CFBundleURLName</key>
+                    <string>REVERSED_CLIENT_ID</string>
+                    <key>CFBundleURLSchemes</key>
+                    <array>
+                        <string>$REVERSED_CLIENT_ID</string>
+                    </array>
+                </dict>
+            </array>
+        </config-file>
+        <podspec>
+            <config>
+                <source url="https://cdn.cocoapods.org/" />
+            </config>
+            <pods use-frameworks="true">
+                <pod name="GoogleSignIn" spec="~> 6.2.4" />
+                <pod name="GoogleUtilities" spec="~> 8.0.0" />
+            </pods>
+        </podspec>
+    </platform>
+</plugin>
+

@@ -1,0 +1,49 @@
+{
+  "name": "cordova-plugin-google-signin",
+  "version": "3.0.0",
+  "author": "FireFiesta",
+  "description": "Google Sign-In plugin for Cordova Android and iOS. Maintained by FireFiesta and optimized for Cordova Android 15+, Android SDK 35/36 and modern Firebase Authentication projects.",
+  "homepage": "https://github.com/firefiesta/cordova-plugin-google-signin",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/firefiesta/cordova-plugin-google-signin.git"
+  },
+  "bugs": {
+    "url": "https://github.com/firefiesta/cordova-plugin-google-signin/issues"
+  },
+  "main": "www/GoogleSignInPlugin.js",
+  "cordova": {
+    "id": "cordova-plugin-google-signin",
+    "platforms": [
+      "android",
+      "ios"
+    ]
+  },
+  "keywords": [
+    "Google",
+    "Google SignIn",
+    "Google Sign In",
+    "GoogleSignIn",
+    "Google Login",
+    "Google Plus",
+    "Login",
+    "OAuth",
+    "Identity",
+    "Authentication",
+    "Firebase",
+    "Google Auth",
+    "Google Identity",
+    "Ionic",
+    "Cordova",
+    "Cordova Android 15",
+    "Android SDK 36",
+    "ecosystem:cordova",
+    "cordova-android",
+    "cordova-ios"
+  ],
+  "platforms": [
+    "android",
+    "ios"
+  ],
+  "license": "MIT"
+}
