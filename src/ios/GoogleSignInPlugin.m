@@ -54,34 +54,55 @@
 
     NSString *clientId = [self reverseUrlScheme:reversedClientId];
 
+    // API nueva (GoogleSignIn 7.x/8.x/9.x): la configuración se asigna
+    // directamente a la propiedad `configuration` del singleton en lugar
+    // de pasarla como parámetro de signIn.
     GIDConfiguration *config = [[GIDConfiguration alloc] initWithClientID:clientId];
-    
-    GIDSignIn *signIn = GIDSignIn.sharedInstance;
-    
-    [signIn signInWithConfiguration:config presentingViewController:self.viewController callback:^(GIDGoogleUser * _Nullable user, NSError * _Nullable error) {
+    GIDSignIn.sharedInstance.configuration = config;
+
+    self.isSigningIn = YES;
+
+    // API nueva: signInWithPresentingViewController:completion:
+    // El callback ya no devuelve un GIDGoogleUser directamente, sino un
+    // GIDSignInResult que contiene el usuario en su propiedad `.user`.
+    [GIDSignIn.sharedInstance signInWithPresentingViewController:self.viewController
+                                                        completion:^(GIDSignInResult * _Nullable signInResult, NSError * _Nullable error) {
+
+        self.isSigningIn = NO;
+
         if (error) {
             NSDictionary *errorDetails = @{@"status": @"error", @"message": error.localizedDescription};
             CDVPluginResult * pluginResult = [CDVPluginResult resultWithStatus:CDVCommandStatus_ERROR messageAsString:[self toJSONString:errorDetails]];
             [self.commandDelegate sendPluginResult:pluginResult callbackId:self->_callbackId];
-        } else {
-            NSString *email = user.user.profile.email;
-            NSString *userId = user.user.userID;
-            NSURL *imageUrl = [user.user.profile imageURLWithDimension:120]; // TODO pass in img size as param, and try to sync with Android
-            NSDictionary *result = @{
-              @"email"            : email,
-              @"id"               : userId,
-              @"id_token"         : user.user.idToken.tokenString,
-              @"display_name"     : user.user.profile.name       ? : [NSNull null],
-              @"given_name"       : user.user.profile.givenName  ? : [NSNull null],
-              @"family_name"      : user.user.profile.familyName ? : [NSNull null],
-              @"photo_url"        : imageUrl ? imageUrl.absoluteString : [NSNull null],
-            };
-
-            NSDictionary *response = @{@"message": result, @"status": @"success"};
-            
-            CDVPluginResult * pluginResult = [CDVPluginResult resultWithStatus:CDVCommandStatus_OK messageAsString: [self toJSONString:response]];
-            [self.commandDelegate sendPluginResult:pluginResult callbackId:self->_callbackId];
+            return;
         }
+
+        if (signInResult == nil || signInResult.user == nil) {
+            NSDictionary *errorDetails = @{@"status": @"error", @"message": @"Sign in did not return a valid user."};
+            CDVPluginResult * pluginResult = [CDVPluginResult resultWithStatus:CDVCommandStatus_ERROR messageAsString:[self toJSONString:errorDetails]];
+            [self.commandDelegate sendPluginResult:pluginResult callbackId:self->_callbackId];
+            return;
+        }
+
+        GIDGoogleUser *user = signInResult.user;
+
+        NSString *email = user.profile.email;
+        NSString *userId = user.userID;
+        NSURL *imageUrl = [user.profile imageURLWithDimension:120]; // TODO pass in img size as param, and try to sync with Android
+        NSDictionary *result = @{
+          @"email"            : email ? : [NSNull null],
+          @"id"               : userId ? : [NSNull null],
+          @"id_token"         : user.idToken.tokenString ? : [NSNull null],
+          @"display_name"     : user.profile.name       ? : [NSNull null],
+          @"given_name"       : user.profile.givenName  ? : [NSNull null],
+          @"family_name"      : user.profile.familyName ? : [NSNull null],
+          @"photo_url"        : imageUrl ? imageUrl.absoluteString : [NSNull null],
+        };
+
+        NSDictionary *response = @{@"message": result, @"status": @"success"};
+
+        CDVPluginResult * pluginResult = [CDVPluginResult resultWithStatus:CDVCommandStatus_OK messageAsString: [self toJSONString:response]];
+        [self.commandDelegate sendPluginResult:pluginResult callbackId:self->_callbackId];
     }];
 }
 
@@ -117,7 +138,7 @@
 }
 
 - (void) disconnect:(CDVInvokedUrlCommand*)command {
-    [GIDSignIn.sharedInstance disconnectWithCallback:^(NSError * _Nullable error) {
+    [GIDSignIn.sharedInstance disconnectWithCompletion:^(NSError * _Nullable error) {
         if(error == nil) {
             NSDictionary *details = @{@"status": @"success", @"message": @"Disconnected"};
             CDVPluginResult * pluginResult = [CDVPluginResult resultWithStatus:CDVCommandStatus_OK messageAsString:[self toJSONString:details]];
@@ -135,20 +156,6 @@
     NSDictionary *details = @{@"status": @"success", @"message": (isSignedIn) ? @"true" : @"false"};
     CDVPluginResult * pluginResult = [CDVPluginResult resultWithStatus:CDVCommandStatus_OK messageAsString:[self toJSONString:details]];
     [self.commandDelegate sendPluginResult:pluginResult callbackId:command.callbackId];
-}
-
-#pragma mark - GIDSignInDelegate
-- (void)signIn:(GIDSignIn *)signIn didSignInForUser:(GIDGoogleUser *)user withError:(NSError *)error {
-    
-}
-
-- (void)signIn:(GIDSignIn *)signIn presentViewController:(UIViewController *)viewController {
-    self.isSigningIn = YES;
-    [self.viewController presentViewController:viewController animated:YES completion:nil];
-}
-
-- (void)signIn:(GIDSignIn *)signIn dismissViewController:(UIViewController *)viewController {
-    [self.viewController dismissViewControllerAnimated:YES completion:nil];
 }
 
 - (NSString*)toJSONString:(NSDictionary*)dictionaryOrArray {
